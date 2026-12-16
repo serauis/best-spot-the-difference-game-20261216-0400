@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grandma’s House: The Last Summer — a spot-the-difference story</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #2e2138 radial-gradient(1100px 620px at 50% -8%, #5b4470, #2e2138 70%); color: #fff7ea; min-height: 100vh; }
+  #app { width: 1184px; max-width: 99vw; margin: 0 auto; padding: 10px 8px 14px; }
+  #hud { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  #game-title { font-size: 25px; line-height: 1.05; letter-spacing: .2px; }
+  #game-title small { display: block; font-size: 13.5px; font-style: italic; color: #ffd9a0; font-weight: normal; margin-top: 2px; }
+  #counter { display: flex; gap: 10px; align-items: stretch; }
+  .count-box { background: #fff7ea; color: #40284f; border-radius: 14px; padding: 4px 20px 7px; text-align: center; box-shadow: 0 4px 0 #b23a48; min-width: 132px; }
+  .count-box .num { font-size: 38px; font-weight: 900; line-height: 1; font-family: Verdana, sans-serif; }
+  .count-box .lab { font-size: 13px; font-weight: 900; letter-spacing: 3px; font-family: Verdana, sans-serif; }
+  #left-box { background: #d90429; color: #fff; box-shadow: 0 4px 0 #7f0218; }
+  #timer-wrap { text-align: right; min-width: 150px; }
+  #timer { font-size: 40px; font-weight: 900; font-family: Verdana, sans-serif; line-height: 1; }
+  #streak { font-size: 15px; color: #ffd94d; font-weight: bold; min-height: 19px; }
+  #timer-bar-track { height: 16px; background: rgba(255,247,234,.22); border-radius: 9px; margin: 9px 0 8px; overflow: hidden; border: 2px solid rgba(255,247,234,.5); }
+  #timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #2a9d8f, #ffd94d); border-radius: 9px; transition: width .2s linear; }
+  #timer-bar.low { background: linear-gradient(90deg, #d90429, #f2842c); }
+  #stage { position: relative; }
+  canvas#board { display: block; width: 100%; border-radius: 16px; box-shadow: 0 14px 44px rgba(0,0,0,.5); cursor: crosshair; background: #40284f; }
+  #room-line { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 2px 0; }
+  #room-title { font-size: 21px; font-weight: bold; }
+  #room-stars { color: #ffd94d; font-size: 18px; letter-spacing: 2px; }
+  #memory { margin-top: 5px; background: rgba(255,247,234,.13); border-left: 6px solid #ffd94d; border-radius: 0 12px 12px 0; padding: 9px 16px; font-size: 18.5px; font-style: italic; min-height: 46px; display: flex; align-items: center; }
+  #controls { display: flex; gap: 9px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  button { font-family: Verdana, sans-serif; font-weight: 800; font-size: 15px; border: 0; border-radius: 999px; padding: 10px 19px; cursor: pointer; background: #fff7ea; color: #40284f; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  button:hover { transform: translateY(-1px); }
+  button.primary { background: #d90429; color: #fff; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  #keys-hint { margin-left: auto; font-size: 13px; color: #d9c8e8; font-style: italic; }
+  #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(36,22,48,.62); border-radius: 16px; }
+  #overlay.show { display: flex; }
+  #overlay-card { background: #fff7ea; color: #40284f; border-radius: 20px; padding: 28px 36px; max-width: 680px; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  #overlay-card h2 { font-size: 34px; margin-bottom: 8px; }
+  #overlay-card p { font-size: 18px; line-height: 1.45; margin-bottom: 12px; }
+  #overlay-card .big-stars { font-size: 42px; color: #e8a812; letter-spacing: 6px; }
+  #room-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  #room-grid button { border-radius: 14px; padding: 13px 8px; font-size: 14.5px; line-height: 1.35; background: #f2e3d5; }
+  #room-grid button.locked { opacity: .45; }
+  #selftest { font-family: monospace; font-size: 12px; color: #9fe8c9; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="game-title">Grandma’s House<small>The Last Summer · spot the difference, room by room</small></div>
+    <div id="counter">
+      <div class="count-box"><div class="num" id="found-num">0/5</div><div class="lab">FOUND</div></div>
+      <div class="count-box" id="left-box"><div class="num" id="left-num">5</div><div class="lab">LEFT</div></div>
+    </div>
+    <div id="timer-wrap"><div id="timer">2:30</div><div id="streak"></div></div>
+  </div>
+  <div id="timer-bar-track"><div id="timer-bar"></div></div>
+  <div id="stage">
+    <canvas id="board" width="1152" height="440" aria-label="Two near-identical pictures of a room in Grandma's house. Click a difference in either picture."></canvas>
+    <div id="overlay"><div id="overlay-card"></div></div>
+  </div>
+  <div id="room-line"><div id="room-title">Room 1 · Grandma’s Kitchen</div><div id="room-stars"></div></div>
+  <div id="memory">The house is sold on Sunday. Find what changed — every difference is a memory.</div>
+  <div id="controls">
+    <button id="btn-hint" class="primary">💡 Hint (3)</button>
+    <button id="btn-lens">🔍 Magnifier</button>
+    <button id="btn-pause">⏸ Pause</button>
+    <button id="btn-rooms">🏠 Rooms</button>
+    <button id="btn-mute">🔊 Sound</button>
+    <span id="keys-hint">Click either picture (THEN or NOW) · Arrows + Enter mark · H hint · L lens · P pause · wrong tap −8s</span>
+  </div>
+  <div id="selftest"></div>
+</div>
+<script type="module" src="src/main-game.js"></script>
+</body>
+</html>
